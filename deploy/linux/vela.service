@@ -1,0 +1,13 @@
+[Unit]
+Description=Vela route preview
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/vela service
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+UMask=0077
+
+[Install]
+WantedBy=default.target

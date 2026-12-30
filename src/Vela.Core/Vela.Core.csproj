@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="11.0.1" />
+    <EmbeddedResource Include="../../deploy/linux/install.sh" LogicalName="Vela.Core.install.sh" />
+    <EmbeddedResource Include="../../deploy/linux/vela.service" LogicalName="Vela.Core.vela.service" />
+    <InternalsVisibleTo Include="Vela.Tests" />
+    <InternalsVisibleTo Include="vela" />
+    <InternalsVisibleTo Include="Vela.AwAUI" />
+    <InternalsVisibleTo Include="Vela.AwAUI.Tests" />
+  </ItemGroup>
+</Project>

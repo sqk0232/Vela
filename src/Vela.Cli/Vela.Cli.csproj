@@ -1,0 +1,63 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>vela</AssemblyName>
+    <ApplicationIcon Condition="$(RuntimeIdentifier.StartsWith('win-')) or ('$(RuntimeIdentifier)' == '' and $([MSBuild]::IsOSPlatform('Windows')))">../Vela.AwAUI/Vela.ico</ApplicationIcon>
+    <PublishAot>true</PublishAot>
+    <OptimizationPreference>Size</OptimizationPreference>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <Choose>
+    <!-- 仅供内部 AOT 对照. 使用 UTC, 牺牲托管堆栈、系统异常正文及部分诊断能力. -->
+    <When Condition="'$(VelaTrimExperiment)' == 'true' and '$(PublishAot)' == 'true' and '$(Configuration)' == 'Release'">
+      <PropertyGroup>
+        <StackTraceSupport>false</StackTraceSupport>
+        <UseSystemResourceKeys>true</UseSystemResourceKeys>
+        <DebuggerSupport>false</DebuggerSupport>
+        <MetricsSupport>false</MetricsSupport>
+        <HttpActivityPropagationSupport>false</HttpActivityPropagationSupport>
+        <NullabilityInfoContextSupport>false</NullabilityInfoContextSupport>
+        <InvariantTimezone>true</InvariantTimezone>
+      </PropertyGroup>
+      <ItemGroup>
+        <!-- 切换配置时更新编译输入, 避免增量构建沿用前一版原生映像. -->
+        <AssemblyMetadata Include="VelaTrimExperiment" Value="true" />
+      </ItemGroup>
+    </When>
+    <!-- 保留 Size 代码优化, 直接映射初始化数据, 以较大的文件换取较少的启动私有页. -->
+    <When Condition="'$(RuntimeIdentifier)' == 'win-x64' and '$(PublishAot)' == 'true' and '$(Configuration)' == 'Release'">
+      <PropertyGroup>
+        <IlcDehydrate Condition="'$(IlcDehydrate)' == ''">false</IlcDehydrate>
+      </PropertyGroup>
+    </When>
+  </Choose>
+  <!-- 仅供高频状态读取的内部对照. 限制 Gen0 的单轮分配预算, 不限制整个堆的大小. -->
+  <ItemGroup
+    Condition="'$(VelaSmallGen0)' == 'true' and '$(Configuration)' == 'Release' and '$(PublishAot)' == 'true' and ('$(RuntimeIdentifier)' == 'win-x64' or '$(RuntimeIdentifier)' == 'linux-x64')"
+  >
+    <!-- 同目录增量切换时要求重新生成原生映像. -->
+    <AssemblyMetadata Include="VelaSmallGen0" Value="true" />
+    <RuntimeHostConfigurationOption Include="System.GC.Gen0MaxBudget" Value="1048576" />
+  </ItemGroup>
+  <!-- API 集依赖目标 Windows 版本. 默认保留原导入, 仅在已验证的系统上显式启用. -->
+  <ItemGroup
+    Condition="'$(VelaUseWindowsApiSets)' == 'true' and '$(RuntimeIdentifier)' == 'win-x64' and '$(PublishAot)' == 'true'"
+  >
+    <!-- 让增量构建在切换导入方式时重新生成映像, 防止默认构建复用实验版. -->
+    <AssemblyMetadata Include="VelaUseWindowsApiSets" Value="true" />
+    <!-- .NET 11 将 SDK 库排在运行时之后, 使 CoWaitForMultipleHandles 也从 COM API 集解析.
+         先解析原内核和服务导入, 避免把内核函数改为直接导入 ntdll. -->
+    <SdkNativeLibrary Include="kernel32.lib;advapi32.lib;OneCore_apiset.lib" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Vela.Tests" />
+    <None
+      Include="../../deploy/linux/*"
+      Link="%(Filename)%(Extension)"
+      CopyToPublishDirectory="PreserveNewest"
+      Condition="$(RuntimeIdentifier.StartsWith('linux-'))"
+    />
+    <ProjectReference Include="../Vela.Core/Vela.Core.csproj" />
+  </ItemGroup>
+</Project>

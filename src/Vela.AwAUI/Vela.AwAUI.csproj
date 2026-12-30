@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Product>Vela</Product>
+    <AssemblyTitle>Vela</AssemblyTitle>
+    <ApplicationIcon>Vela.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="AwAUI.Desktop.App" Version="0.3.6" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.10" />
+    <ProjectReference Include="../Vela.Core/Vela.Core.csproj" />
+    <Compile Include="../Vela.Cli/WindowsTray.cs" Link="WindowsTray.cs" />
+    <EmbeddedResource Include="Vela.ico" />
+    <EmbeddedResource Include="Views/MainPage.css" />
+    <InternalsVisibleTo Include="Vela.AwAUI.Tests" />
+  </ItemGroup>
+  <!-- 只有与固定 CLI 一起发布的 Windows 单文件桌面版可以发起 UAC. -->
+  <Target Name="EmbedServiceCli" BeforeTargets="PrepareForBuild"
+          Condition="'$(VelaServiceCli)' != '' and '$(RuntimeIdentifier)' == 'win-x64' and '$(PublishSingleFile)' == 'true'">
+    <ItemGroup>
+      <_ServiceFile Include="$(VelaServiceCli)\**\*" Exclude="$(VelaServiceCli)\Config\**\*;$(VelaServiceCli)\**\*.pdb" />
+    </ItemGroup>
+    <Error Condition="!Exists('$(VelaServiceCli)\vela.exe')" Text="Missing paired CLI." />
+    <GetFileHash Files="@(_ServiceFile)" Algorithm="SHA256">
+      <Output TaskParameter="Items" ItemName="_HashedCli" />
+    </GetFileHash>
+    <ItemGroup>
+      <_HashedCli Update="@(_HashedCli)">
+        <PackagePath>$([MSBuild]::MakeRelative('$(VelaServiceCli)', '%(FullPath)'))</PackagePath>
+      </_HashedCli>
+    </ItemGroup>
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <WriteLinesToFile File="$(IntermediateOutputPath)service-cli.txt" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="@(_HashedCli->'%(FileHash) %(PackagePath)')" />
+    <ItemGroup>
+      <EmbeddedResource Include="$(IntermediateOutputPath)service-cli.txt" LogicalName="Vela.ServiceCli" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Vela.AwAUI/Vela.AwAUI.csproj" />
+    <Project Path="src/Vela.Core/Vela.Core.csproj" />
+    <Project Path="src/Vela.Cli/Vela.Cli.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Vela.AwAUI.Tests/Vela.AwAUI.Tests.csproj" />
+    <Project Path="tests/Vela.Tests/Vela.Tests.csproj" />
+  </Folder>
+</Solution>
